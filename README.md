@@ -64,5 +64,10 @@ Test 3. I search a false name in the search bar.
 Evidence: Round 2: the user finds the usage confusing and finds the lack of guided instructions difficult to navigate the features
 Severity: 3
 My change: I will include a title page forcing the user to first read a short manual before using the map
-Recheck: [the same task, given to someone new, with no help.
- Fixed means: they do it without hesitating at that spot]
+Recheck: my roomate, which is not in the class checked it, and found the feature helpful. They understood the map immediately and were able to use the filters. 
+
+## features explained
+the new feature required changes in the html, js and css. In the html the info panel is no longer hidden at the start, a dark backdrop layer is added, and the panel has a Start button. in the js file a short block at the end closes the welcome message when the button is pressed. in css some new rules at the end of the file to centre the box and draw the dark layer.
+
+## AI disclosure
+For A3 claude.ai was used to mainly help me with html and script.js. The process was mostly that i would ask it on how to create certain features, such as the walking distance, the popups and the filter. it would give me the code, i would run it and then edit it based on useability and legebility of the code, in some instances it returned code to me which was too long and complicated and had an easier alternative. 
