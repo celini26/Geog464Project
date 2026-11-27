@@ -71,3 +71,6 @@ the new feature required changes in the html, js and css. In the html the info p
 
 ## AI disclosure
 For A3 claude.ai was used to mainly help me with html and script.js. The process was mostly that i would ask it on how to create certain features, such as the walking distance, the popups and the filter. it would give me the code, i would run it and then edit it based on useability and legebility of the code, in some instances it returned code to me which was too long and complicated and had an easier alternative. 
+
+# What my map remembers
+My map is able to remember a chosen feature, here a school, safe it in a seperate list in a box on the upper right. when klicked on the school name on the list, it brings you to the school position and pop-up.
