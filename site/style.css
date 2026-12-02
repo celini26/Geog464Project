@@ -1,150 +1,242 @@
-/* ---------- Colour scheme: change a colour here and it changes everywhere ---------- */
+/* PRESENTATION: how the page looks. */
+
+/* ---------- Colours and sizes: change one here and it changes everywhere ---------- */
 :root {
-  --purple-deep: #4B1D5A;   /* header, open filter, pressed buttons */
-  --purple: #7A2E6E;        /* links, borders, hover */
-  --green-deep: #0F4C3A;    /* walking routes, focus outline */
+  --purple-deep: #4B1D5A;   /* title, Search button, selected filters, selected school */
+  --purple: #7A2E6E;        /* links, hover */
+  --green-deep: #0F4C3A;    /* walking routes, keyboard focus */
   --green: #2FAE7B;         /* recreation sites (fill) */
-  --cream: #F5E6D3;         /* filter bar, round buttons, header text */
+  --cream: #F5E6D3;         /* selected school row, pressed buttons */
+  --cream-soft: #FBF5EE;    /* hover */
+  --ink: #24202a;           /* main text */
+  --muted: #6c6674;         /* secondary text */
+  --line: #e7e3ea;          /* thin dividers */
+  --radius: 12px;
+  --shadow: 0 2px 10px rgba(36, 32, 42, 0.14);
 }
 
-/* PRESENTATION: how the page looks.*/
+/* ---------- Page ---------- */
 body {
   margin: 0;
   height: 100vh;
+  height: 100dvh;
+  background: #fff;
+  color: var(--ink);
+  font-family: system-ui, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+}
+#app { height: 100%; display: flex; flex-direction: column; }
+#main { flex: 1; min-height: 0; display: flex; }
+
+/* ---------- Top bar ---------- */
+#topbar {
+  position: relative;
+  z-index: 2100;              /* above the map panels, below the welcome backdrop */
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand { margin: 0; font-size: 17px; font-weight: 700; color: var(--purple-deep); white-space: nowrap; }
+.brand span { font-weight: 500; color: var(--muted); }
+#filterbar { display: flex; flex-wrap: wrap; gap: 8px; }
+#actions { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+
+/* Filter buttons (pills) with a dropdown */
+.dd { position: relative; }
+.dd summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+.dd summary::-webkit-details-marker { display: none; }
+.dd summary::after { content: "\25BE"; font-size: 11px; opacity: 0.7; }   /* small down arrow */
+.dd summary:hover { background: var(--cream-soft); }
+.dd[open] summary { border-color: var(--purple-deep); }
+.dd.has-filter summary { background: var(--purple-deep); border-color: var(--purple-deep); color: var(--cream); font-weight: 600; }
+.dd summary:focus-visible, .ghost:focus-visible, .school-item:focus-visible, .base-switch button:focus-visible {
+  outline: 3px solid var(--green-deep);
+  outline-offset: 2px;
+}
+.dd-body {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 230px;
+  max-width: 90vw;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 6px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(36, 32, 42, 0.18);
+}
+.dd-body label { display: block; margin: 10px 0; cursor: pointer; }
+.dd-body input[type="range"] { width: 100%; }
+
+/* Quiet buttons on the right; Search is the one filled button */
+.ghost {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--purple-deep);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ghost:hover { background: var(--cream-soft); }
+.ghost.active { background: var(--cream); }
+.ghost.primary { padding: 0 16px; background: var(--purple-deep); color: var(--cream); }
+.ghost.primary:hover { background: var(--purple); }
+.ghost.primary.active { background: var(--green-deep); }
+.ico { width: 18px; height: 18px; flex: none; }
+
+/* ---------- Results list on the left ---------- */
+#sidebar {
+  width: 320px;
+  flex: none;
   display: flex;
   flex-direction: column;
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-header { padding: 10px 16px; background: var(--purple-deep); color: var(--cream); }
-header h1 { margin: 0; font-size: 20px; }
-header p { margin: 4px 0 0; font-size: 14px; color: var(--green); }
-
-/* Side panel + map sit next to each other, filling the space below the header */
-#layout {
-  flex: 1;
   min-height: 0;
-  display: flex;
+  background: #fff;
+  border-right: 1px solid var(--line);
 }
+#side-head { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+#status { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.explain { margin: 0 0 10px; font-size: 13px; line-height: 1.5; color: var(--ink); }   /* short explanation of the map */
+.linklike { padding: 0; border: 0; background: none; color: var(--purple); font: inherit; text-decoration: underline; cursor: pointer; }
+#school-list { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; }
+.side-empty { padding: 20px 16px; color: var(--muted); line-height: 1.5; }
 
-#map-help {
-  align-self: flex-start;   /* height now fits the text instead of stretching */
-  max-width: 260px;         /* width fits the text, up to 260px */
-  flex-shrink: 0;
-  box-sizing: border-box;
-  margin: 10px;
-  padding: 12px 14px;
-  background: #f5f5f5;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-#map-help p { margin: 8px 0 0; }
-
-/* Leaflet needs the map div to have an explicit height, or it is invisible */
-#map {
-  flex: 1;
-  height: 100%;
-}
-
-
- 
-
-
- 
-/* Makes the HTML "hidden" attribute really hide a panel
-   (without this, the display rules above could override it). */
-.panel[hidden] {
-  display: none;
-}
- 
-/* One checkbox per line, with a little space between them */
-.panel label {
+.school-item {
   display: block;
-  margin: 4px 0;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
+.school-item:hover { background: var(--cream-soft); }
+.school-item.selected { background: var(--cream); box-shadow: inset 4px 0 0 var(--purple-deep); }   /* the school open on the map */
+.school-item:focus-visible { outline-offset: -3px; }
+.si-text { display: flex; flex-direction: column; gap: 3px; }
+.si-kicker { font-size: 12px; color: var(--muted); }
+.si-dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.si-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.si-meta { font-size: 12px; color: var(--muted); }
 
+/* ---------- Map ---------- */
+.tiles-street { filter: grayscale(100%) brightness(1.1) contrast(0.85); }   /* pale, quiet street map */
+#layout { flex: 1; min-width: 0; position: relative; display: flex; }
+#map { flex: 1; height: 100%; }
+.leaflet-top.leaflet-left, .leaflet-bottom.leaflet-left { margin-left: 4px; }
 
-/* The layout box is the reference point: "absolute" children below are
-   positioned relative to it, so they sit on the map, not over the title. */
-#layout { position: relative; }
-
-/* Row of the three round buttons, lower-left corner of the map.
-   bottom/left = distance from the bottom and left edges of #layout.
-   z-index: 2000 puts it above Leaflet's own layers.
-   display: flex lays the buttons out side by side; gap = space between them. */
-#toolbar {
-  position: absolute;
-  top: 100px;      /* just under Leaflet's zoom buttons */
-  left: 7px;
-  z-index: 2000;
-  display: flex;
-  flex-direction: column;   /* buttons stacked top to bottom */
-  gap: 8px;
-}
-
-/* Round button: equal width and height, and border-radius: 50% makes a circle. */
-.circle {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--purple-deep);
-  background: var(--cream);
+/* Map | Satellite switch (top left of the map) */
+.base-switch { display: flex; border-radius: 999px; overflow: hidden; box-shadow: var(--shadow); }
+.base-switch button {
+  border: 0;
+  padding: 8px 14px;
+  background: #fff;
   color: var(--purple-deep);
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer; /* hand cursor on hover */
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.base-switch button.on { background: var(--purple-deep); color: var(--cream); }
+
+/* Zoom buttons and legend */
+.leaflet-bar { border: 0; border-radius: 10px; overflow: hidden; box-shadow: var(--shadow); }
+.leaflet-bar a { color: var(--purple-deep); }
+.legend {
+  position: absolute;
+  bottom: 28px;
+  right: 12px;
+  z-index: 2000;
+  display: none;            /* script.js shows it when a school type is ticked */
+  padding: 10px 12px;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  line-height: 1.7;
 }
 
-/* The panels open to the RIGHT of the round buttons.
-   max-height + overflow: auto = scroll inside if the content is taller. */
+/* ---------- Popups ---------- */
+.leaflet-popup-content-wrapper { padding: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
+.leaflet-popup-content { margin: 0; font-size: 13px; line-height: 1.45; }
+.leaflet-popup-content p { margin: 6px 0 0; }
+.leaflet-popup-content ol { margin: 6px 0 0; padding-left: 20px; }
+.card { width: 230px; max-width: 70vw; }
+.card-body { padding: 12px 36px 12px 14px; }
+.card-kicker { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.card-title { display: block; font-size: 14px; color: var(--purple-deep); }
+.leaflet-container a.leaflet-popup-close-button { top: 6px; right: 6px; width: 24px; height: 24px; color: var(--muted); font: 18px/24px Arial, sans-serif; }
+.leaflet-container a.leaflet-popup-close-button:hover { color: var(--purple-deep); }
+.leaflet-popup-content .geog464-mark-btn {          /* "Save to My schools" (remember.js) */
+  margin-left: 14px; margin-right: 14px; margin-bottom: 12px;
+  padding: 6px 12px;
+  border: 1px solid var(--purple-deep);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--purple-deep);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* ---------- Panels on the map (about, search) ---------- */
 .panel {
   position: absolute;
-  top: 100px;      /* level with the first round button */
-  left: 58px;      /* to the right of the round buttons */
+  top: 62px;                /* under the Map | Satellite switch */
+  left: 12px;
   width: 300px;
-  max-height: 60vh; /* vh = percent of the screen height */
+  max-height: 60vh;
   overflow: auto;
   z-index: 2000;
-  background: white;
-  padding: 12px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); /* soft shadow */
+  background: #fff;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  line-height: 1.5;
 }
-
-/* Makes the HTML "hidden" attribute really hide a panel
-   (without this, the display rules above could override it). */
 .panel[hidden] { display: none; }
-
-/* One checkbox per line */
-.panel label { display: block; margin: 4px 0; }
-
-/* The slider fills the panel width */
-.panel input[type="range"] { width: 100%; }
-
-/* Search box width, and clickable results: one per line */
-#search-input { width: 70%; }
-#search-results button { display: block; width: 100%; text-align: left; margin: 2px 0; cursor: pointer; }
-
-/* Error messages (search message and popup messages) are red */
+#panel-search { left: auto; right: 12px; top: 12px; }
+.panel h3 { margin: 0 0 6px; font-size: 16px; color: var(--purple-deep); }
+.panel p { margin: 6px 0; }
+.panel a, .geog464-marks a { color: var(--purple); }
+.panel, .dd-body { accent-color: var(--purple); }          /* tick boxes and the slider */
 .err { color: #b00020; margin: 6px 0 0; }
 
-/* Turns the background map grey, without changing your dots or lines */
-.leaflet-tile-pane { filter: grayscale(70%) brightness(1.05); }
-
+#search-input { width: 68%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+#search-go { padding: 6px 12px; border: 0; border-radius: 8px; background: var(--purple-deep); color: var(--cream); font: inherit; cursor: pointer; }
+#search-go:hover { background: var(--purple); }
+#search-results button { display: block; width: 100%; margin: 2px 0; padding: 6px 8px; text-align: left; font: inherit; cursor: pointer; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+#search-results button:hover { background: var(--cream-soft); }
 
 /* ---------- Welcome message shown when the page opens ---------- */
-/* Dark layer over the map and buttons, so nothing can be clicked before Start */
-#backdrop {
-  position: fixed;   /* covers the whole page, including the filter bar */
-  top: 0; right: 0; bottom: 0; left: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 2500;
-}
+#backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(36, 32, 42, 0.5); z-index: 2500; }
 #backdrop[hidden] { display: none; }
-
-/* The info panel, centred on the map while it is the welcome message */
 .panel.welcome {
   top: 50%;
   left: 50%;
@@ -153,117 +245,54 @@ header p { margin: 4px 0 0; font-size: 14px; color: var(--green); }
   width: min(520px, 90%);
   max-height: 80vh;
   box-sizing: border-box;
-  padding: 20px 24px;
+  padding: 24px 28px;
   z-index: 3000;
 }
-
-/* The Start button only exists in the welcome version of the panel */
 .panel .start-btn { display: none; }
 .panel.welcome .start-btn {
   display: block;
   width: 100%;
-  margin-top: 14px;
-  padding: 10px 16px;
+  margin-top: 12px;
+  padding: 11px 16px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--purple-deep);
   color: var(--cream);
-  font-size: 15px;
+  font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
+.panel.welcome .start-btn:hover { background: var(--purple); }
+.panel.welcome .start-btn.secondary { background: #fff; color: var(--purple-deep); border: 1px solid var(--purple-deep); }
+.panel.welcome .start-btn.secondary:hover { background: var(--cream-soft); }
 
-/* ---------- Filter bar along the top ---------- */
-#filterbar {
-  position: relative;
-  z-index: 2100;              /* above the map panels, below the welcome backdrop */
-  display: flex;
-  flex-wrap: wrap;            /* wraps onto a second line on a narrow screen */
-  gap: 8px;
-  padding: 8px 16px;
-  background: var(--cream);
-  border-bottom: 2px solid var(--purple-deep);
-}
-.dd { position: relative; }
-.dd summary {
-  list-style: none;
-  cursor: pointer;
-  padding: 7px 14px;
-  border: 1px solid var(--purple);
-  border-radius: 999px;       /* pill shape */
-  background: #fff;
-  color: var(--purple-deep);
-  font-size: 14px;
-  user-select: none;
-}
-.dd summary::-webkit-details-marker { display: none; }
-.dd summary::after { content: " \25BE"; font-size: 12px; }   /* small down arrow */
-.dd summary:focus-visible { outline: 3px solid var(--green-deep); outline-offset: 2px; }
-.dd.has-filter summary { border-color: var(--purple-deep); border-width: 2px; font-weight: bold; }   /* something is ticked */
-.dd[open] summary { background: var(--purple-deep); border-color: var(--purple-deep); color: var(--cream); }
-.dd-body {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  min-width: 220px;
-  max-width: 90vw;
-  max-height: 60vh;
-  overflow: auto;
-  background: #fff;
-  padding: 8px 14px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-.dd-body label { display: block; margin: 6px 0; font-size: 14px; cursor: pointer; }
-.dd-body input[type="range"] { width: 100%; }
-
-/* ---------- Saved schools (remember.js) and add-a-point (memory.js) ----------
-   Both panels are hidden until the reader presses the star or the pin button. */
+/* ---------- Saved schools (remember.js) and add-a-note (memory.js) ----------
+   Both panels are hidden until the reader presses Saved or Add note. */
 #map .geog464-marks, #map .memory-panel { display: none; }
 #map.show-marks .geog464-marks { display: block; }
 #map.show-memory .memory-panel { display: block; }
-.circle.active { background: var(--purple-deep); color: var(--cream); }
-
-/* ---------- Colour details: hover, headings, links, form controls ---------- */
-.circle:hover { background: #fff; }
-.circle.active:hover { background: var(--purple); }
-.dd summary:hover { background: #fff; border-color: var(--purple-deep); }
-.dd[open] summary:hover { background: var(--purple); }
-.panel .start-btn:hover, .panel.welcome .start-btn:hover { background: var(--purple); }
-
-.panel h3 { color: var(--purple-deep); }
-.panel a, .geog464-marks a { color: var(--purple); }
-.panel, .dd-body { accent-color: var(--purple); }   /* tick boxes and the slider */
-
-#search-go {
-  padding: 5px 12px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--purple-deep);
-  color: var(--cream);
-  cursor: pointer;
-}
-#search-go:hover { background: var(--purple); }
-#search-results button { background: #fff; border: 1px solid var(--cream); border-radius: 4px; padding: 5px 8px; }
-#search-results button:hover { background: var(--cream); }
-
-/* ---------- Welcome question: the second button is the quieter one ---------- */
-.panel.welcome .start-btn.secondary {
+#map .geog464-marks, #map .memory-panel { border-radius: var(--radius) !important; box-shadow: var(--shadow) !important; font-family: inherit !important; }
+.memory-panel button {
+  border: 1px solid var(--purple-deep);
+  border-radius: 8px;
   background: #fff;
   color: var(--purple-deep);
-  border: 2px solid var(--purple-deep);
+  font: inherit;
+  padding: 7px 10px;
 }
-.panel.welcome .start-btn.secondary:hover { background: var(--cream); }
-#welcome-ask p { margin: 8px 0; }
+.memory-panel button:hover { background: var(--cream-soft); }
 
-/* ---------- School picture at the top of the school popup ---------- */
-.school-photo-box { margin: 0 0 6px; }
-.school-photo-box img {
-  display: block;
-  width: 220px;           /* fixed size: the popup does not jump when the picture loads */
-  max-width: 100%;
-  height: 120px;
-  object-fit: cover;      /* crops instead of stretching */
-  border-radius: 6px;
-  background: var(--cream);
+/* ---------- Narrow screens: the list becomes a strip under the map ---------- */
+@media (max-width: 800px) {
+  #topbar { padding: 8px 12px; }
+  .brand { font-size: 16px; }
+  #filterbar { order: 3; flex: 1 1 100%; }
+  .ghost:not(.primary) span { display: none; }      /* icons only, to save room */
+  #main { flex-direction: column; }
+  #sidebar { order: 2; width: auto; height: 150px; border-right: 0; border-top: 1px solid var(--line); }
+  #side-head { padding: 8px 12px; }
+  .explain { display: none; }                       /* the About button explains it on a phone */
+  #school-list { display: flex; overflow-x: auto; overflow-y: hidden; }
+  #school-list li { flex: 0 0 250px; }
+  .school-item { height: 100%; border-right: 1px solid var(--line); }
 }
-.school-photo-box figcaption { font-size: 11px; color: #555; margin-top: 2px; }

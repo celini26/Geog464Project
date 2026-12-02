@@ -9,45 +9,58 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Montréal schools and their closest recreation sites</h1>
-    <p id="status">Loading data…</p>
-  </header>
+  <div id="app">
 
-  <!-- Filter bar: always visible. The checkboxes keep their old ids, so script.js fills them as before. -->
-  <nav id="filterbar" aria-label="Filters">
-    <details class="dd" id="dd-ordre">
-      <summary>School type<span id="n-ordre"></span></summary>
-      <div class="dd-body"><div id="ordre-checks"></div></div>
-    </details>
-    <details class="dd" id="dd-types">
-      <summary>Recreation type<span id="n-types"></span></summary>
-      <div class="dd-body"><div id="type-checks"></div></div>
-    </details>
-    <details class="dd" id="dd-seasons">
-      <summary>Season<span id="n-seasons"></span></summary>
-      <div class="dd-body"><div id="season-checks"></div></div>
-    </details>
-    <details class="dd" id="dd-dist">
-      <summary>Walking distance: <span id="dist-label">500</span> m</summary>
-      <div class="dd-body"><input type="range" id="dist-range" min="100" max="500" step="50" value="500" aria-label="Maximum walking distance in metres"></div>
-    </details>
-  </nav>
+    <!-- Top bar: title, filters, and a few quiet buttons -->
+    <nav id="topbar" aria-label="Map controls">
+      <h1 class="brand">Montréal schools <span>&amp; recreation</span></h1>
 
-  <div id="layout">
-    <div id="map"></div>
+      <!-- Filters keep their old ids, so script.js fills them as before -->
+      <div id="filterbar" role="group" aria-label="Filters">
+        <details class="dd" id="dd-ordre">
+          <summary>School type<span id="n-ordre"></span></summary>
+          <div class="dd-body"><div id="ordre-checks"></div></div>
+        </details>
+        <details class="dd" id="dd-types">
+          <summary>Recreation type<span id="n-types"></span></summary>
+          <div class="dd-body"><div id="type-checks"></div></div>
+        </details>
+        <details class="dd" id="dd-seasons">
+          <summary>Season<span id="n-seasons"></span></summary>
+          <div class="dd-body"><div id="season-checks"></div></div>
+        </details>
+        <details class="dd" id="dd-dist">
+          <summary>Walking distance: <span id="dist-label">500</span> m</summary>
+          <div class="dd-body"><input type="range" id="dist-range" min="100" max="500" step="50" value="500" aria-label="Maximum walking distance in metres"></div>
+        </details>
+      </div>
 
-    <div id="toolbar">
-      <button class="circle" id="btn-info" title="About this map" aria-label="About this map">i</button>
-      <button class="circle" id="btn-search" title="Search" aria-label="Search">🔍</button>
-      <button class="circle" id="btn-saved" title="My saved schools" aria-label="My saved schools" aria-pressed="false">★</button>
-      <button class="circle" id="btn-addpoint" title="Add a note or problem on the map" aria-label="Add a note or problem on the map" aria-pressed="false">📍</button>
-    </div>
+      <div id="actions">
+        <button class="ghost" id="btn-info" type="button" title="About this map"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>About</span></button>
+        <button class="ghost" id="btn-saved" type="button" aria-pressed="false" title="Schools you saved"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg><span>Saved</span></button>
+        <button class="ghost" id="btn-addpoint" type="button" aria-pressed="false" title="Add a note or problem on the map"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2"/></svg><span>Add note</span></button>
+        <button class="ghost primary" id="btn-search" type="button" title="Search"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Search</span></button>
+      </div>
+    </nav>
 
-    <!-- Dark background behind the welcome message; hidden by script.js once the reader clicks Start -->
-    <div id="backdrop"></div>
+    <div id="main">
+      <!-- Results list: the schools that are on the map right now (filled by script.js) -->
+      <aside id="sidebar" aria-label="Schools on the map">
+        <div id="side-head">
+          <p class="explain">Find schools with nearby age-appropriate playgrounds and sports sites. Pick a school type and a recreation type in the filters, then click a school to see its closest sites and walking routes.
+            <button class="linklike" id="explain-more" type="button">More about this map</button></p>
+          <p id="status">Loading data…</p>
+        </div>
+        <ul id="school-list"></ul>
+      </aside>
 
-    <!-- INFO panel: open when the page loads (class "welcome"), so it is read first -->
+      <div id="layout">
+        <div id="map"></div>
+
+        <!-- Dark background behind the welcome message; hidden by script.js once the welcome is closed -->
+        <div id="backdrop"></div>
+
+        <!-- INFO panel: open when the page loads (class "welcome"), so it is read first -->
     <div id="panel-info" class="panel welcome" role="dialog" aria-label="Welcome">
       <!-- The question: only shown when the page opens -->
       <div id="welcome-ask">
@@ -80,12 +93,14 @@
       </div>
     </div>
 
-    <div id="panel-search" class="panel" hidden>
-      <h3>Search</h3>
-      <input id="search-input" placeholder="School or recreation site" autocomplete="off">
-      <button id="search-go">Search</button>
-      <p id="search-msg" class="err"></p>
-      <div id="search-results"></div>
+        <div id="panel-search" class="panel" hidden>
+          <h3>Search</h3>
+          <input id="search-input" placeholder="School or recreation site" autocomplete="off">
+          <button id="search-go">Search</button>
+          <p id="search-msg" class="err"></p>
+          <div id="search-results"></div>
+        </div>
+      </div>
     </div>
   </div>
 

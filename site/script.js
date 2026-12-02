@@ -7,7 +7,7 @@
 // =====================================================================
 
 // ---------- 0. Settings ----------
-console.log('script.js version 16');   // check in the console (F12) that the new file is loaded
+console.log('script.js version 20');   // check in the console (F12) that the new file is loaded
 const SCHOOLS_FILE = '../data/schools_json_final.geojson';
 const RECREATION_FILE = '../data/recreation_filtered.geojson';
 const ROUTES_FILE = '../data/walking_routes.geojson';
@@ -41,20 +41,55 @@ const schoolColor = type => SCHOOL_COLORS[type] || '#555555';   // grey if a typ
 // Walking routes and recreation sites: deep green line (readable on the grey map), mint dot
 const ROUTE_COLOR = '#0F4C3A';
 const SITE_FILL = '#2FAE7B';
-
-// School pictures. A school gets a picture in its popup only if its record in the schools
-// GeoJSON has a value in the PHOTO_FIELD column: either a file name (looked for in PHOTO_FOLDER)
-// or a full web address. An optional PHOTO_CREDIT_FIELD column is shown under the picture.
-const PHOTO_FOLDER = 'images/schools/';
-const PHOTO_FIELD = 'photo';
-const PHOTO_CREDIT_FIELD = 'photo_credit';
+const SELECT_COLOR = '#4B1D5A';   // outline of the school that is open (also highlighted in the list)
 
 // ---------- 1. Map and background ----------
-const map = L.map('map', { preferCanvas: true }).setView([45.51, -73.58], 12);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+const map = L.map('map', { preferCanvas: true, zoomControl: false }).setView([45.51, -73.58], 12);
+L.control.zoom({ position: 'bottomleft' }).addTo(map);   // top left is taken by the Map | Satellite switch
+
+// Standard OpenStreetMap tiles (free, no key needed). style.css makes them pale and grey so your dots
+// and routes stand out; only this layer is changed, not the satellite view.
+const streetTiles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
+  className: 'tiles-street',
   attribution: '&copy; OpenStreetMap contributors'
 }).addTo(map);
+const satelliteTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 19,
+  maxNativeZoom: 18,
+  attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
+});
+
+// Map | Satellite switch (top left of the map)
+const BaseSwitch = L.Control.extend({
+  onAdd: function () {
+    const box = L.DomUtil.create('div', 'base-switch');
+    const bMap = L.DomUtil.create('button', 'on', box);
+    const bSat = L.DomUtil.create('button', '', box);
+    bMap.type = 'button'; bSat.type = 'button';
+    bMap.textContent = 'Map'; bSat.textContent = 'Satellite';
+    function show(satellite) {
+      if (satellite) { map.removeLayer(streetTiles); map.addLayer(satelliteTiles); }
+      else { map.removeLayer(satelliteTiles); map.addLayer(streetTiles); }
+      bMap.classList.toggle('on', !satellite);
+      bSat.classList.toggle('on', satellite);
+      bMap.setAttribute('aria-pressed', satellite ? 'false' : 'true');
+      bSat.setAttribute('aria-pressed', satellite ? 'true' : 'false');
+    }
+    bMap.setAttribute('aria-pressed', 'true'); bSat.setAttribute('aria-pressed', 'false');
+    bMap.addEventListener('click', function () { show(false); });
+    bSat.addEventListener('click', function () { show(true); });
+    L.DomEvent.disableClickPropagation(box);
+    return box;
+  }
+});
+new BaseSwitch({ position: 'topleft' }).addTo(map);
+
+// School dots: small on the island view (no blue blob), larger as the reader zooms in
+function dotRadius() {
+  const z = map.getZoom();
+  return z <= 11 ? 3 : z === 12 ? 4 : z === 13 ? 5 : z === 14 ? 6 : 7;
+}
 
 const schoolLayer = L.layerGroup().addTo(map);   // school circles
 const lineLayer = L.layerGroup().addTo(map);     // walking routes of the clicked school
@@ -148,19 +183,6 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   }
 
   // --- 3c. Popup text ---
-  // The picture box has a fixed size in style.css, so the popup does not change size when the
-  // picture finishes loading (the popup placement code measures it as soon as it opens).
-  function photoHtml(s) {
-    if (!s[PHOTO_FIELD]) { return ''; }
-    const file = String(s[PHOTO_FIELD]);
-    const src = /^https?:/i.test(file) ? file : encodeURI(PHOTO_FOLDER + file);
-    const alt = 'Photo of ' + String(s.NOM_IMM).replace(/"/g, '&quot;');
-    const credit = s[PHOTO_CREDIT_FIELD] ? '<figcaption>' + s[PHOTO_CREDIT_FIELD] + '</figcaption>' : '';
-    // If the file cannot be found, the whole box is removed instead of showing a broken picture
-    return '<figure class="school-photo-box"><img src="' + src + '" alt="' + alt +
-           '" onerror="this.parentNode.remove()">' + credit + '</figure>';
-  }
-
   function schoolPopup(feature) {
     const s = feature.properties;
     let body;
@@ -172,7 +194,8 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
         ? '<ol>' + near.map(r => '<li>' + r.rec.props.NOM + ', ' + r.walk_m + ' m</li>').join('') + '</ol>'
         : '<p class="err">No matching site within ' + maxDist + ' m.</p>';
     }
-    return photoHtml(s) + '<strong>' + s.NOM_IMM + '</strong>' + body;
+    return '<div class="card"><div class="card-body"><div class="card-kicker">' + (s.ORDRE_ENS || '') + '</div>' +
+           '<strong class="card-title">' + s.NOM_IMM + '</strong>' + body + '</div></div>';
   }
 
   // --- 3c-2. Recreation site popup (used on the route dots and in the search) ---
@@ -182,14 +205,14 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   }
   function recPopup(rec, schoolName, walkM) {
     const p = rec.props;
-    let html = '<strong>' + p.NOM + '</strong>';
+    let html = '<strong class="card-title">' + p.NOM + '</strong>';
     html += '<br>Type: ' + (TYPE_LABELS[p.TYPE] || p.TYPE);
     html += '<br>Age: ' + ageText(p.age_levels);
     if (p[ADDRESS_FIELD]) { html += '<br>Address: ' + p[ADDRESS_FIELD]; }
     if (p.ARROND) { html += '<br>Borough: ' + p.ARROND; }
     if (p.season_note) { html += '<br><em>' + p.season_note + '</em>'; }
     if (schoolName) { html += '<br>' + walkM + ' m walk from ' + schoolName; }
-    return html;
+    return '<div class="card"><div class="card-body">' + html + '</div></div>';
   }
 
   // --- 3d. Draw the green dashed walking routes of a school; returns the sites found ---
@@ -197,6 +220,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
     lineLayer.clearLayers();
     const near = findNearest(feature);
     near.forEach(function (r) {
+      L.polyline(r.latlngs, { color: '#fff', weight: 6, opacity: 0.85, interactive: false }).addTo(lineLayer);   // white casing
       L.polyline(r.latlngs, { color: ROUTE_COLOR, weight: 3, dashArray: '4', interactive: false }).addTo(lineLayer);
       L.circleMarker(r.rec.latlng, { radius: 6, color: ROUTE_COLOR, weight: 2, fillColor: SITE_FILL, fillOpacity: 1 })
         .bindPopup(recPopup(r.rec, feature.properties.NOM_IMM, r.walk_m))
@@ -275,6 +299,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
       .setContent(schoolPopup(feature));
     popup.openOn(map);
     placePopup(popup, near);
+    selectSchool(feature.properties.school_id);   // highlight it in the list and on the map
     // placePopup refreshes the popup, which removes the Save button, so ask for it once more
     if (source) { source.fire('popupopen', { popup: popup }, true); }
   }
@@ -283,7 +308,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   function schoolMarker(feature) {
     const latlng = L.GeoJSON.coordsToLatLng(feature.geometry.coordinates);
     const col = schoolColor(feature.properties.ORDRE_ENS);
-    const m = L.circleMarker(latlng, { radius: 6, color: col, fillColor: col, fillOpacity: 0.8 });
+    const m = L.circleMarker(latlng, { radius: dotRadius(), color: '#fff', weight: 1.5, fillColor: col, fillOpacity: 0.9 });
     m.feature = feature;   // remember.js reads the school's properties from here
     m.on('click', () => openSchoolPopup(feature, latlng));
     m.openPopup = function () { openSchoolPopup(feature, latlng); return m; };   // used by the "My schools" list
@@ -303,8 +328,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
 
   // --- Legend (bottom right of the map): only the ticked school types ---
   const legend = document.createElement('div');
-  legend.style.cssText = 'position:absolute;bottom:24px;right:10px;z-index:2000;background:white;' +
-    'padding:8px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.3);font-size:13px;display:none;';
+  legend.className = 'legend';   // looks are in style.css
   document.getElementById('layout').appendChild(legend);
 
   const dot = c => '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' + c + '"></span>';
@@ -322,17 +346,122 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
     });
   }
 
+  // --- Selected school: highlighted on the map and in the list on the left ---
+  let selectedId = null;
+  const itemOf = {};          // school_id -> its button in the list (rebuilt by renderList)
+  const featureById = {};     // school_id -> school feature
+  schools.features.forEach(function (f) { featureById[f.properties.school_id] = f; });
+
+  function styleMarker(m, selected) {
+    m.setStyle(selected ? { color: SELECT_COLOR, weight: 3, radius: dotRadius() + 3 }
+                        : { color: '#fff', weight: 1.5, radius: dotRadius() });
+    if (selected) { m.bringToFront(); }
+  }
+  function clearSelection() {
+    if (selectedId === null) { return; }
+    if (markerOf[selectedId]) { styleMarker(markerOf[selectedId], false); }
+    if (itemOf[selectedId]) {
+      itemOf[selectedId].classList.remove('selected');
+      itemOf[selectedId].removeAttribute('aria-current');
+    }
+    selectedId = null;
+  }
+  function selectSchool(id) {
+    clearSelection();
+    selectedId = id;
+    if (markerOf[id]) { styleMarker(markerOf[id], true); }
+    const item = itemOf[id];
+    if (item) {
+      item.classList.add('selected');
+      item.setAttribute('aria-current', 'true');
+      item.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }
+
+  // Resize every school dot when the zoom changes (the selected one stays highlighted)
+  map.on('zoomend', function () {
+    Object.keys(markerOf).forEach(function (id) { styleMarker(markerOf[id], String(id) === String(selectedId)); });
+  });
+
+  // --- Results list on the left: the schools that are on the map right now ---
+  const schoolList = document.getElementById('school-list');
+
+  function renderList(items) {
+    schoolList.textContent = '';
+    Object.keys(itemOf).forEach(function (k) { delete itemOf[k]; });
+    if (items.length === 0) {
+      const empty = document.createElement('li');
+      empty.className = 'side-empty';
+      empty.textContent = 'No schools to show yet. Pick a school type in the filters above the map.';
+      schoolList.appendChild(empty);
+      return;
+    }
+    // Nearest recreation site first once recreation types are ticked, otherwise A to Z
+    items.sort(shownTypes.size > 0
+      ? (a, b) => a.near[0].walk_m - b.near[0].walk_m
+      : (a, b) => a.f.properties.NOM_IMM.localeCompare(b.f.properties.NOM_IMM, 'fr'));
+
+    const frag = document.createDocumentFragment();
+    items.forEach(function (it) {
+      const p = it.f.properties, col = schoolColor(p.ORDRE_ENS);
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'school-item';
+      btn.dataset.id = p.school_id;
+
+      const kicker = document.createElement('span');
+      kicker.className = 'si-kicker';
+      const dotEl = document.createElement('span');
+      dotEl.className = 'si-dot';
+      dotEl.style.background = col;
+      kicker.append(dotEl, p.ORDRE_ENS || '');
+
+      const name = document.createElement('span');
+      name.className = 'si-name';
+      name.textContent = p.NOM_IMM;
+
+      const meta = document.createElement('span');
+      meta.className = 'si-meta';
+      meta.textContent = it.near.length
+        ? 'Closest site: ' + it.near[0].walk_m + ' m walk'
+        : 'Tick a recreation type to see nearby sites';
+
+      const text = document.createElement('span');
+      text.className = 'si-text';
+      text.append(kicker, name, meta);
+
+      btn.append(text);
+      li.appendChild(btn);
+      frag.appendChild(li);
+      itemOf[p.school_id] = btn;
+    });
+    schoolList.appendChild(frag);
+  }
+
+  // One listener for the whole list: clicking a school zooms to it and opens its popup
+  schoolList.addEventListener('click', function (e) {
+    const btn = e.target.closest('.school-item');
+    if (!btn) { return; }
+    const f = featureById[btn.dataset.id];
+    if (f) { showSchool(f); }
+  });
+
   // --- 3f. Redraw: a school stays only if its type is ticked AND it has a match ---
   function redraw() {
+    clearSelection();
     schoolLayer.clearLayers(); lineLayer.clearLayers(); map.closePopup();
-    let n = 0;
+    const items = [];
     schools.features.forEach(function (f) {
       if (!shownOrdre.has(f.properties.ORDRE_ENS)) { return; }
       // Once recreation types are ticked, schools without any match disappear
-      if (shownTypes.size > 0 && findNearest(f).length === 0) { return; }
+      const near = shownTypes.size > 0 ? findNearest(f) : [];
+      if (shownTypes.size > 0 && near.length === 0) { return; }
       schoolLayer.addLayer(markerOf[f.properties.school_id]);
-      n++;
+      items.push({ f: f, near: near });
     });
+    const n = items.length;
+    renderList(items);
     updateLegend();
     updateChips();
     document.getElementById('status').textContent = (n === 0)
@@ -346,7 +475,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   map.on('popupopen', function () { popupIsOpen = true; });
   map.on('popupclose', function () {
     popupIsOpen = false;
-    setTimeout(function () { if (!popupIsOpen) { lineLayer.clearLayers(); } }, 0);
+    setTimeout(function () { if (!popupIsOpen) { lineLayer.clearLayers(); clearSelection(); } }, 0);
   });
 
   // --- 3g. Filter checkboxes ---
@@ -461,15 +590,21 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   console.error(err);
 });
 
-// ---------- 4. Round buttons that open a panel (info, search) ----------
+// ---------- 4. Top-bar buttons that open a panel (About, Search) ----------
 const PAIRS = [['btn-info', 'panel-info'], ['btn-search', 'panel-search']];
 PAIRS.forEach(function (pair) {
   document.getElementById(pair[0]).addEventListener('click', function () {
     PAIRS.forEach(function (p) {
       const panel = document.getElementById(p[1]);
       panel.hidden = (p[1] !== pair[1]) ? true : !panel.hidden;
+      document.getElementById(p[0]).classList.toggle('active', !panel.hidden);   // pressed look while open
     });
   });
+});
+
+// "More about this map" in the list header opens the About panel, like the About button
+document.getElementById('explain-more').addEventListener('click', function () {
+  document.getElementById('btn-info').click();
 });
 
 // ---------- 5. Welcome message ----------
