@@ -7,7 +7,7 @@
 // =====================================================================
 
 // ---------- 0. Settings ----------
-console.log('script.js version 13');   // check in the console (F12) that the new file is loaded
+console.log('script.js version 16');   // check in the console (F12) that the new file is loaded
 const SCHOOLS_FILE = '../data/schools_json_final.geojson';
 const RECREATION_FILE = '../data/recreation_filtered.geojson';
 const ROUTES_FILE = '../data/walking_routes.geojson';
@@ -37,6 +37,17 @@ const SCHOOL_COLORS = {
   'Préscolaire - Primaire - Secondaire': '#6d4c41'
 };
 const schoolColor = type => SCHOOL_COLORS[type] || '#555555';   // grey if a type is not listed
+
+// Walking routes and recreation sites: deep green line (readable on the grey map), mint dot
+const ROUTE_COLOR = '#0F4C3A';
+const SITE_FILL = '#2FAE7B';
+
+// School pictures. A school gets a picture in its popup only if its record in the schools
+// GeoJSON has a value in the PHOTO_FIELD column: either a file name (looked for in PHOTO_FOLDER)
+// or a full web address. An optional PHOTO_CREDIT_FIELD column is shown under the picture.
+const PHOTO_FOLDER = 'images/schools/';
+const PHOTO_FIELD = 'photo';
+const PHOTO_CREDIT_FIELD = 'photo_credit';
 
 // ---------- 1. Map and background ----------
 const map = L.map('map', { preferCanvas: true }).setView([45.51, -73.58], 12);
@@ -137,6 +148,19 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   }
 
   // --- 3c. Popup text ---
+  // The picture box has a fixed size in style.css, so the popup does not change size when the
+  // picture finishes loading (the popup placement code measures it as soon as it opens).
+  function photoHtml(s) {
+    if (!s[PHOTO_FIELD]) { return ''; }
+    const file = String(s[PHOTO_FIELD]);
+    const src = /^https?:/i.test(file) ? file : encodeURI(PHOTO_FOLDER + file);
+    const alt = 'Photo of ' + String(s.NOM_IMM).replace(/"/g, '&quot;');
+    const credit = s[PHOTO_CREDIT_FIELD] ? '<figcaption>' + s[PHOTO_CREDIT_FIELD] + '</figcaption>' : '';
+    // If the file cannot be found, the whole box is removed instead of showing a broken picture
+    return '<figure class="school-photo-box"><img src="' + src + '" alt="' + alt +
+           '" onerror="this.parentNode.remove()">' + credit + '</figure>';
+  }
+
   function schoolPopup(feature) {
     const s = feature.properties;
     let body;
@@ -148,7 +172,7 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
         ? '<ol>' + near.map(r => '<li>' + r.rec.props.NOM + ', ' + r.walk_m + ' m</li>').join('') + '</ol>'
         : '<p class="err">No matching site within ' + maxDist + ' m.</p>';
     }
-    return '<strong>' + s.NOM_IMM + '</strong>' + body;
+    return photoHtml(s) + '<strong>' + s.NOM_IMM + '</strong>' + body;
   }
 
   // --- 3c-2. Recreation site popup (used on the route dots and in the search) ---
@@ -173,8 +197,8 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
     lineLayer.clearLayers();
     const near = findNearest(feature);
     near.forEach(function (r) {
-      L.polyline(r.latlngs, { color: '#2a9d4b', weight: 3, dashArray: '4', interactive: false }).addTo(lineLayer);
-      L.circleMarker(r.rec.latlng, { radius: 6, color: '#2a9d4b', fillOpacity: 1 })
+      L.polyline(r.latlngs, { color: ROUTE_COLOR, weight: 3, dashArray: '4', interactive: false }).addTo(lineLayer);
+      L.circleMarker(r.rec.latlng, { radius: 6, color: ROUTE_COLOR, weight: 2, fillColor: SITE_FILL, fillOpacity: 1 })
         .bindPopup(recPopup(r.rec, feature.properties.NOM_IMM, r.walk_m))
         .addTo(lineLayer);
     });
@@ -290,6 +314,14 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
     legend.style.display = types.length ? 'block' : 'none';
   }
 
+  // Filter bar: show how many options are ticked, e.g. "School type (2)"
+  function updateChips() {
+    [['ordre', shownOrdre], ['types', shownTypes], ['seasons', shownSeasons]].forEach(function (c) {
+      document.getElementById('n-' + c[0]).textContent = c[1].size ? ' (' + c[1].size + ')' : '';
+      document.getElementById('dd-' + c[0]).classList.toggle('has-filter', c[1].size > 0);
+    });
+  }
+
   // --- 3f. Redraw: a school stays only if its type is ticked AND it has a match ---
   function redraw() {
     schoolLayer.clearLayers(); lineLayer.clearLayers(); map.closePopup();
@@ -302,8 +334,9 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
       n++;
     });
     updateLegend();
+    updateChips();
     document.getElementById('status').textContent = (n === 0)
-      ? 'No schools shown: use the filter (☰) to choose school and recreation types, or widen the distance.'
+      ? 'No schools shown: use the filters above the map to choose school and recreation types, or widen the distance.'
       : n + ' of ' + schools.features.length + ' schools shown. Click a school to see its closest recreation.';
   }
   // Remove the green lines once no popup is open. Opening a recreation site's popup closes the
@@ -428,8 +461,8 @@ Promise.all([loadJson(SCHOOLS_FILE), loadJson(RECREATION_FILE), loadJson(ROUTES_
   console.error(err);
 });
 
-// ---------- 4. The three round buttons ----------
-const PAIRS = [['btn-info', 'panel-info'], ['btn-search', 'panel-search'], ['btn-filter', 'panel-filter']];
+// ---------- 4. Round buttons that open a panel (info, search) ----------
+const PAIRS = [['btn-info', 'panel-info'], ['btn-search', 'panel-search']];
 PAIRS.forEach(function (pair) {
   document.getElementById(pair[0]).addEventListener('click', function () {
     PAIRS.forEach(function (p) {
@@ -440,12 +473,51 @@ PAIRS.forEach(function (pair) {
 });
 
 // ---------- 5. Welcome message ----------
-// The info panel is open when the page loads and the dark backdrop blocks the map,
-// so the reader has to click "Start exploring" first. The (i) button reopens the
-// info later as a normal small panel.
-document.getElementById('info-start').addEventListener('click', function () {
-  const panel = document.getElementById('panel-info');
-  panel.classList.remove('welcome');   // back to a normal small panel
-  panel.hidden = true;                 // closed until the reader clicks (i)
+// The page opens with a question. "Yes" shows the instructions and data sources, "No" goes
+// straight to the map. Afterwards the (i) button always shows the full information.
+const infoPanel = document.getElementById('panel-info');
+const askBox = document.getElementById('welcome-ask');
+const infoBody = document.getElementById('info-body');
+
+function closeWelcome() {
+  infoPanel.classList.remove('welcome');   // back to a normal small panel
+  infoPanel.hidden = true;                 // closed until the reader clicks (i)
+  askBox.hidden = true;                    // the question is only asked when the page opens
+  infoBody.hidden = false;                 // (i) shows the full information from now on
   document.getElementById('backdrop').hidden = true;
+  document.getElementById('dd-ordre').open = true;   // point the reader to the filters
+}
+document.getElementById('ask-yes').addEventListener('click', function () {
+  askBox.hidden = true;                    // show the instructions, still centred on the page
+  infoBody.hidden = false;
+});
+document.getElementById('ask-no').addEventListener('click', closeWelcome);
+document.getElementById('info-start').addEventListener('click', closeWelcome);
+document.getElementById('ask-yes').focus();   // keyboard users can answer straight away
+
+// ---------- 6. Filter bar: one dropdown open at a time ----------
+const dropdowns = Array.from(document.querySelectorAll('#filterbar details'));
+dropdowns.forEach(function (d) {
+  d.addEventListener('toggle', function () {
+    if (d.open) { dropdowns.forEach(function (o) { if (o !== d) { o.open = false; } }); }
+  });
+});
+// A click anywhere else (or Escape) closes the open dropdown
+document.addEventListener('click', function (e) {
+  if (!e.target.closest('#filterbar, #info-start, #ask-no')) { dropdowns.forEach(function (d) { d.open = false; }); }
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { dropdowns.forEach(function (d) { d.open = false; }); }
+});
+
+// ---------- 7. Saved schools (remember.js) and add-a-point (memory.js) ----------
+// Both kits draw their panel on the map. style.css hides them; these buttons show or hide them.
+const mapBox = document.getElementById('map');
+[['btn-saved', 'show-marks'], ['btn-addpoint', 'show-memory']].forEach(function (pair) {
+  const btn = document.getElementById(pair[0]);
+  btn.addEventListener('click', function () {
+    const on = mapBox.classList.toggle(pair[1]);
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
 });

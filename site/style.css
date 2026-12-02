@@ -1,3 +1,12 @@
+/* ---------- Colour scheme: change a colour here and it changes everywhere ---------- */
+:root {
+  --purple-deep: #4B1D5A;   /* header, open filter, pressed buttons */
+  --purple: #7A2E6E;        /* links, borders, hover */
+  --green-deep: #0F4C3A;    /* walking routes, focus outline */
+  --green: #2FAE7B;         /* recreation sites (fill) */
+  --cream: #F5E6D3;         /* filter bar, round buttons, header text */
+}
+
 /* PRESENTATION: how the page looks.*/
 body {
   margin: 0;
@@ -7,9 +16,9 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-header { padding: 10px 16px; background: #1F2D5A; color: #fff; }
+header { padding: 10px 16px; background: var(--purple-deep); color: var(--cream); }
 header h1 { margin: 0; font-size: 20px; }
-header p { margin: 4px 0 0; font-size: 14px; color: #DCBD23; }
+header p { margin: 4px 0 0; font-size: 14px; color: var(--green); }
 
 /* Side panel + map sit next to each other, filling the space below the header */
 #layout {
@@ -67,32 +76,33 @@ header p { margin: 4px 0 0; font-size: 14px; color: #DCBD23; }
    display: flex lays the buttons out side by side; gap = space between them. */
 #toolbar {
   position: absolute;
-  bottom: 20px;
-  left: 10px;
+  top: 100px;      /* just under Leaflet's zoom buttons */
+  left: 7px;
   z-index: 2000;
   display: flex;
+  flex-direction: column;   /* buttons stacked top to bottom */
   gap: 8px;
 }
 
 /* Round button: equal width and height, and border-radius: 50% makes a circle. */
 .circle {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  border: 1px solid #888;
-  background: white;
+  border: 2px solid var(--purple-deep);
+  background: var(--cream);
+  color: var(--purple-deep);
   font-size: 18px;
   font-weight: bold;
   cursor: pointer; /* hand cursor on hover */
 }
 
-/* The panels open ABOVE the buttons: bottom 72px = button bottom (20px)
-   + button height (42px) + a small gap.
+/* The panels open to the RIGHT of the round buttons.
    max-height + overflow: auto = scroll inside if the content is taller. */
 .panel {
   position: absolute;
-  bottom: 72px;
-  left: 10px;
+  top: 100px;      /* level with the first round button */
+  left: 58px;      /* to the right of the round buttons */
   width: 300px;
   max-height: 60vh; /* vh = percent of the screen height */
   overflow: auto;
@@ -127,7 +137,7 @@ header p { margin: 4px 0 0; font-size: 14px; color: #DCBD23; }
 /* ---------- Welcome message shown when the page opens ---------- */
 /* Dark layer over the map and buttons, so nothing can be clicked before Start */
 #backdrop {
-  position: absolute;
+  position: fixed;   /* covers the whole page, including the filter bar */
   top: 0; right: 0; bottom: 0; left: 0;
   background: rgba(0, 0, 0, 0.5);
   z-index: 2500;
@@ -156,8 +166,104 @@ header p { margin: 4px 0 0; font-size: 14px; color: #DCBD23; }
   padding: 10px 16px;
   border: 0;
   border-radius: 6px;
-  background: #1F2D5A;
-  color: #fff;
+  background: var(--purple-deep);
+  color: var(--cream);
   font-size: 15px;
   cursor: pointer;
 }
+
+/* ---------- Filter bar along the top ---------- */
+#filterbar {
+  position: relative;
+  z-index: 2100;              /* above the map panels, below the welcome backdrop */
+  display: flex;
+  flex-wrap: wrap;            /* wraps onto a second line on a narrow screen */
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--cream);
+  border-bottom: 2px solid var(--purple-deep);
+}
+.dd { position: relative; }
+.dd summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 7px 14px;
+  border: 1px solid var(--purple);
+  border-radius: 999px;       /* pill shape */
+  background: #fff;
+  color: var(--purple-deep);
+  font-size: 14px;
+  user-select: none;
+}
+.dd summary::-webkit-details-marker { display: none; }
+.dd summary::after { content: " \25BE"; font-size: 12px; }   /* small down arrow */
+.dd summary:focus-visible { outline: 3px solid var(--green-deep); outline-offset: 2px; }
+.dd.has-filter summary { border-color: var(--purple-deep); border-width: 2px; font-weight: bold; }   /* something is ticked */
+.dd[open] summary { background: var(--purple-deep); border-color: var(--purple-deep); color: var(--cream); }
+.dd-body {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 220px;
+  max-width: 90vw;
+  max-height: 60vh;
+  overflow: auto;
+  background: #fff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.dd-body label { display: block; margin: 6px 0; font-size: 14px; cursor: pointer; }
+.dd-body input[type="range"] { width: 100%; }
+
+/* ---------- Saved schools (remember.js) and add-a-point (memory.js) ----------
+   Both panels are hidden until the reader presses the star or the pin button. */
+#map .geog464-marks, #map .memory-panel { display: none; }
+#map.show-marks .geog464-marks { display: block; }
+#map.show-memory .memory-panel { display: block; }
+.circle.active { background: var(--purple-deep); color: var(--cream); }
+
+/* ---------- Colour details: hover, headings, links, form controls ---------- */
+.circle:hover { background: #fff; }
+.circle.active:hover { background: var(--purple); }
+.dd summary:hover { background: #fff; border-color: var(--purple-deep); }
+.dd[open] summary:hover { background: var(--purple); }
+.panel .start-btn:hover, .panel.welcome .start-btn:hover { background: var(--purple); }
+
+.panel h3 { color: var(--purple-deep); }
+.panel a, .geog464-marks a { color: var(--purple); }
+.panel, .dd-body { accent-color: var(--purple); }   /* tick boxes and the slider */
+
+#search-go {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--purple-deep);
+  color: var(--cream);
+  cursor: pointer;
+}
+#search-go:hover { background: var(--purple); }
+#search-results button { background: #fff; border: 1px solid var(--cream); border-radius: 4px; padding: 5px 8px; }
+#search-results button:hover { background: var(--cream); }
+
+/* ---------- Welcome question: the second button is the quieter one ---------- */
+.panel.welcome .start-btn.secondary {
+  background: #fff;
+  color: var(--purple-deep);
+  border: 2px solid var(--purple-deep);
+}
+.panel.welcome .start-btn.secondary:hover { background: var(--cream); }
+#welcome-ask p { margin: 8px 0; }
+
+/* ---------- School picture at the top of the school popup ---------- */
+.school-photo-box { margin: 0 0 6px; }
+.school-photo-box img {
+  display: block;
+  width: 220px;           /* fixed size: the popup does not jump when the picture loads */
+  max-width: 100%;
+  height: 120px;
+  object-fit: cover;      /* crops instead of stretching */
+  border-radius: 6px;
+  background: var(--cream);
+}
+.school-photo-box figcaption { font-size: 11px; color: #555; margin-top: 2px; }

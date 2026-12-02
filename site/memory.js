@@ -28,7 +28,7 @@ const MEMORY = {
   // Where points may go: south, north, west, east. null means anywhere.
   bounds: null,   // island of Montréal; was null. e.g. { south: 45.40, north: 45.60, west: -73.75, east: -73.45 }
   storageKey: null,                  // personal route: null gives each page folder its own notebook
-  position: "bottomright",              // where the panel sits: topright, topleft, bottomright, bottomleft
+  position: "topright",                // where the panel sits: topright, topleft, bottomright, bottomleft
   collection: "points",              // shared route: the Firestore collection name
   // Shared route only: paste your Firebase web config here. Leave apiKey as PASTE for the personal route.
   firebaseConfig: {

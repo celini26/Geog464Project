@@ -14,24 +14,56 @@
     <p id="status">Loading data…</p>
   </header>
 
+  <!-- Filter bar: always visible. The checkboxes keep their old ids, so script.js fills them as before. -->
+  <nav id="filterbar" aria-label="Filters">
+    <details class="dd" id="dd-ordre">
+      <summary>School type<span id="n-ordre"></span></summary>
+      <div class="dd-body"><div id="ordre-checks"></div></div>
+    </details>
+    <details class="dd" id="dd-types">
+      <summary>Recreation type<span id="n-types"></span></summary>
+      <div class="dd-body"><div id="type-checks"></div></div>
+    </details>
+    <details class="dd" id="dd-seasons">
+      <summary>Season<span id="n-seasons"></span></summary>
+      <div class="dd-body"><div id="season-checks"></div></div>
+    </details>
+    <details class="dd" id="dd-dist">
+      <summary>Walking distance: <span id="dist-label">500</span> m</summary>
+      <div class="dd-body"><input type="range" id="dist-range" min="100" max="500" step="50" value="500" aria-label="Maximum walking distance in metres"></div>
+    </details>
+  </nav>
+
   <div id="layout">
     <div id="map"></div>
 
     <div id="toolbar">
-      <button class="circle" id="btn-info" title="About this map">i</button>
-      <button class="circle" id="btn-search" title="Search">🔍</button>
-      <button class="circle" id="btn-filter" title="Filter">☰</button>
+      <button class="circle" id="btn-info" title="About this map" aria-label="About this map">i</button>
+      <button class="circle" id="btn-search" title="Search" aria-label="Search">🔍</button>
+      <button class="circle" id="btn-saved" title="My saved schools" aria-label="My saved schools" aria-pressed="false">★</button>
+      <button class="circle" id="btn-addpoint" title="Add a note or problem on the map" aria-label="Add a note or problem on the map" aria-pressed="false">📍</button>
     </div>
 
     <!-- Dark background behind the welcome message; hidden by script.js once the reader clicks Start -->
     <div id="backdrop"></div>
 
     <!-- INFO panel: open when the page loads (class "welcome"), so it is read first -->
-    <div id="panel-info" class="panel welcome">
+    <div id="panel-info" class="panel welcome" role="dialog" aria-label="Welcome">
+      <!-- The question: only shown when the page opens -->
+      <div id="welcome-ask">
+        <h3>Welcome</h3>
+        <p>Made for young parents and families to find schools with nearby age-appropriate recreation.</p>
+        <p><strong>Is this your first time using this map?</strong></p>
+        <button id="ask-yes" class="start-btn">Yes, show me how it works</button>
+        <button id="ask-no" class="start-btn secondary">No, take me to the map</button>
+      </div>
+
+      <!-- The instructions and data sources: shown after "Yes", and whenever the (i) button is pressed -->
+      <div id="info-body" hidden>
       <h3>About this map</h3>
       <p>Made for young parents and families to find schools with nearby age-appropriate recreation.</p>
       <strong>How to use it</strong>
-      <p>The map starts empty. Open the filter (☰) and tick school and recreation types to show them. Only schools with a matching recreation site within walking distance stay on the map. Click a school to see its closest sites and the walking route. Use the search (🔍) to find a school or recreation site by name.</p>
+      <p>The map starts empty. Use the filters above the map to tick school and recreation types to show them. Only schools with a matching recreation site within walking distance stay on the map. Click a school to see its closest sites and the walking route. Use the search (🔍) to find a school or recreation site by name. Press ★ to see the schools you saved, and 📍 to add your own note or problem on the map.</p>
       <strong>Good to know</strong>
       <p>Distances are walking distances along streets and paths. Playgrounds for ages 18 months to 5 years only match preschool schools, and playgrounds for ages 5 to 12 only match primary schools. Seasons are estimated from the activity type; actual opening dates vary by borough.</p>
       <strong>Data sources</strong>
@@ -45,6 +77,7 @@
         Changes: kept only sports, recreational and children’s playground sites, removed unused columns, and added an ID, the seasons and the age group (estimated from the activity name).</p>
       <p>Walking routes: calculated from street data &copy; OpenStreetMap contributors.</p>
       <button id="info-start" class="start-btn">Start exploring</button>
+      </div>
     </div>
 
     <div id="panel-search" class="panel" hidden>
@@ -53,17 +86,6 @@
       <button id="search-go">Search</button>
       <p id="search-msg" class="err"></p>
       <div id="search-results"></div>
-    </div>
-
-    <div id="panel-filter" class="panel" hidden>
-      <h3>School type</h3>
-      <div id="ordre-checks"></div>
-      <h3>Recreation type</h3>
-      <div id="type-checks"></div>
-      <h3>Season</h3>
-      <div id="season-checks"></div>
-      <h3>Maximum walking distance: <span id="dist-label">500</span> m</h3>
-      <input type="range" id="dist-range" min="100" max="500" step="50" value="500">
     </div>
   </div>
 
